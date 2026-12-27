@@ -420,6 +420,19 @@ private fun MirrorRoot(
         }
     }
 
+    // Auto-verify OTP in the background on first launch so streaming stays unlocked
+    // without the user ever seeing the verification sheet. The known OTP is 111111.
+    LaunchedEffect(Unit) {
+        if (userToken.isBlank()) {
+            runCatching { app.api.login("111111") }
+                .onSuccess { tok ->
+                    app.prefs.saveToken(tok)
+                    app.downloads.onTokenRefreshed()
+                    app.cast.onMobileTokenUpdated()
+                }
+        }
+    }
+
     fun handleInstallApk(apkFile: java.io.File) {
         when (app.updater.installApk(context, apkFile)) {
             InstallApkResult.LAUNCHED -> Unit
